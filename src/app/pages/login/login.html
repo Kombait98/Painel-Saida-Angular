@@ -19,22 +19,19 @@
       <input
         type="text"
         name="userId"
+        autocomplete="username"
         [(ngModel)]="userId"
-        placeholder="Ex: porteiro ou prof.a"
+        placeholder="Digite seu usuário"
         style="width: 100%; padding: 14px; font-size: 16px; border: 1.5px solid #ddd; border-radius: 8px; box-sizing: border-box; outline: none;"
       />
     </div>
 
     <div>
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-        <label style="font-size: 13px; font-weight: bold; color: #58247F;">Senha</label>
-        <a routerLink="/reset-senha" style="font-size: 12px; color: #F46E22; font-weight: bold; text-decoration: none;">
-          Esqueceu a senha?
-        </a>
-      </div>
+      <label style="display: block; font-size: 13px; font-weight: bold; color: #58247F; margin-bottom: 6px;">Senha</label>
       <input
         type="password"
         name="senha"
+        autocomplete="current-password"
         [(ngModel)]="senha"
         placeholder="Digite sua senha"
         style="width: 100%; padding: 14px; font-size: 16px; border: 1.5px solid #ddd; border-radius: 8px; box-sizing: border-box; outline: none;"
@@ -48,31 +45,4 @@
       {{ loading() ? 'Autenticando...' : 'Entrar no Painel' }}
     </button>
   </form>
-
-  <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 18px; padding-top: 14px; border-top: 1px solid #f0f0f0;">
-    <a routerLink="/cadastro-usuario" style="color: #58247F; font-size: 13px; font-weight: bold; text-decoration: none;">
-      + Cadastrar novo usuário
-    </a>
-    <a routerLink="/reset-senha" style="color: #DF184F; font-size: 13px; font-weight: bold; text-decoration: none;">
-      Redefinir senha
-    </a>
-  </div>
-
-  <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid #eee;">
-    <p style="font-size: 12px; color: #888; text-align: center; margin: 0 0 12px 0; font-weight: bold; text-transform: uppercase;">
-      Acesso Rápido (Usuários do Banco PostgreSQL - Senha: 123)
-    </p>
-    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-      @for (u of quickUsers; track u.userId) {
-        <button
-          type="button"
-          (click)="fillAndLogin(u)"
-          [style.border-color]="u.color"
-          [style.color]="u.color"
-          style="padding: 10px; font-size: 13px; font-weight: bold; background: #fdfdfd; border: 1.5px solid; border-radius: 8px; cursor: pointer;">
-          {{ u.label }} ({{ u.userId }})
-        </button>
-      }
-    </div>
-  </div>
 </div>

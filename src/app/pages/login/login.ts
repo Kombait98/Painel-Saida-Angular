@@ -1,13 +1,14 @@
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../services/auth';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule],
   templateUrl: './login.html',
   styleUrl: './login.css'
 })
@@ -20,15 +21,6 @@ export class Login {
   loading = signal(false);
   errorMessage = signal<string | null>(null);
 
-  quickUsers = [
-    { label: 'Porteiro', userId: 'porteiro', senha: '123', color: '#DF184F' },
-    { label: 'Prof. Turma A', userId: 'prof.a', senha: '123', color: '#58247F' },
-    { label: 'Prof. Turma B', userId: 'prof.b', senha: '123', color: '#58247F' },
-    { label: 'Prof. Turma C', userId: 'prof.c', senha: '123', color: '#58247F' },
-    { label: 'Prof. Turma D', userId: 'prof.d', senha: '123', color: '#58247F' },
-    { label: 'Prof. Turma E', userId: 'prof.e', senha: '123', color: '#58247F' }
-  ];
-
   async onSubmit() {
     if (!this.userId.trim() || !this.senha.trim()) {
       this.errorMessage.set('Preencha o usuário e a senha.');
@@ -39,24 +31,18 @@ export class Login {
     this.errorMessage.set(null);
 
     try {
-      const user = await this.authService.login(this.userId.trim(), this.senha.trim());
-      if (user.tipoPessoaId === 4 || user.tipoPessoaNome === 'Porteiro') {
-        this.router.navigate(['/portaria']);
-      } else if (user.tipoPessoaId === 3 || user.tipoPessoaNome === 'Professor') {
-        this.router.navigate(['/sala']);
+      await this.authService.login(this.userId.trim(), this.senha.trim());
+      this.router.navigate([this.authService.getDefaultRoute()]);
+    } catch (err: unknown) {
+      if (err instanceof HttpErrorResponse && err.status === 429) {
+        this.errorMessage.set('Muitas tentativas de login. Aguarde um minuto e tente novamente.');
+      } else if (err instanceof HttpErrorResponse && err.error?.message) {
+        this.errorMessage.set(err.error.message);
       } else {
-        this.router.navigate(['/']);
+        this.errorMessage.set('Usuário ou senha inválidos, ou API indisponível.');
       }
-    } catch {
-      this.errorMessage.set('Usuário ou senha inválidos, ou API indisponível.');
     } finally {
       this.loading.set(false);
     }
-  }
-
-  fillAndLogin(u: { userId: string; senha: string }) {
-    this.userId = u.userId;
-    this.senha = u.senha;
-    this.onSubmit();
   }
 }

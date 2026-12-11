@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth';
 
@@ -12,4 +12,5 @@ import { AuthService } from '../../services/auth';
 export class Home {
   authService = inject(AuthService);
   currentUser = this.authService.currentUser;
+  userRole = computed(() => this.authService.getUserRole(this.currentUser()));
 }

@@ -23,7 +23,7 @@
   </div>
 
   @if (selectedClassId()) {
-    <div style="background: #FFFFFF; border-radius: 12px; padding: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+    <div style="background: #FFFFFF; border-radius: 12px; padding: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 20px;">
       <h4 style="color: #58247F; margin-top: 0; margin-bottom: 15px; border-bottom: 2px solid #f0f0f0; padding-bottom: 10px;">Alunos</h4>
       
       @if (students().length === 0) {
@@ -61,24 +61,44 @@
               </span>
             </div>
 
-            <!-- Seleção de qual Responsável veio buscar o aluno -->
-            @if (student.responsaveis && student.responsaveis.length > 0) {
-              <div style="margin-bottom: 10px; background: #f9f6fc; padding: 8px 10px; border-radius: 6px; border: 1px solid #ece3f4;">
-                <label style="display: block; font-size: 11px; font-weight: bold; color: #58247F; margin-bottom: 4px;">
-                  👤 Responsável na Portaria:
-                </label>
-                <select
-                  [ngModel]="getResponsavelSelecionado(student)"
-                  (ngModelChange)="setResponsavelSelecionado(student.id, $event)"
-                  style="width: 100%; padding: 8px; font-size: 13px; border: 1px solid #d5c5e5; border-radius: 6px; background: #fff;">
-                  @for (r of student.responsaveis; track r.id) {
-                    <option [ngValue]="r.responsavelPessoaId" [disabled]="!r.podeRetirar">
-                      {{ r.nomeResponsavel }} ({{ r.tipoVinculoNome }}) {{ !r.podeRetirar ? '- BLOQUEADO' : '' }}
-                    </option>
-                  }
-                </select>
-              </div>
-            }
+            <!-- Seleção de qual Responsável veio buscar o aluno (incluindo opção Outro) -->
+            <div style="margin-bottom: 10px; background: #f9f6fc; padding: 10px; border-radius: 6px; border: 1px solid #ece3f4;">
+              <label style="display: block; font-size: 11px; font-weight: bold; color: #58247F; margin-bottom: 4px;">
+                👤 Responsável na Portaria:
+              </label>
+              <select
+                [ngModel]="getResponsavelSelecionado(student)"
+                (ngModelChange)="setResponsavelSelecionado(student.id, $event)"
+                style="width: 100%; padding: 8px; font-size: 13px; border: 1px solid #d5c5e5; border-radius: 6px; background: #fff;">
+                @for (r of student.responsaveis; track r.id) {
+                  <option [ngValue]="r.responsavelPessoaId" [disabled]="!r.podeRetirar">
+                    {{ r.nomeResponsavel }} ({{ r.tipoVinculoNome }}) {{ !r.podeRetirar ? '- BLOQUEADO' : '' }}
+                  </option>
+                }
+                <option [ngValue]="'OUTRO'">Outro (informar comentário)</option>
+              </select>
+
+              @if (isOutroSelecionado(student)) {
+                <div style="margin-top: 8px;">
+                  <label style="display: block; font-size: 11px; font-weight: bold; color: #58247F; margin-bottom: 4px;">
+                    Comentário obrigatório (quem está retirando) *
+                  </label>
+                  <input
+                    type="text"
+                    [ngModel]="getOutroComentario(student)"
+                    (ngModelChange)="setOutroComentario(student.id, $event)"
+                    placeholder="Ex: Babá da criança, Tio, Avó..."
+                    style="width: 100%; padding: 8px 10px; font-size: 13px; border: 1.5px solid #d5c5e5; border-radius: 6px; background: #fff; box-sizing: border-box;"
+                  />
+                </div>
+              }
+
+              @if (erroPorAluno[student.id]) {
+                <div style="margin-top: 6px; font-size: 12px; font-weight: bold; color: #E32427;">
+                  ⚠️ {{ erroPorAluno[student.id] }}
+                </div>
+              }
+            </div>
             
             <div style="display: flex; gap: 10px; width: 100%;">
               @if (student.status === 'NA_SALA' || student.status === 'SE_ARRUMANDO') {
@@ -88,7 +108,7 @@
               }
               @if (student.status === 'A_CAMINHO') {
                 <button (click)="markAsDelivered(student)" style="flex: 1; padding: 12px; font-size: 14px; font-weight: bold; background: #58247F; color: #FFFFFF; border: none; border-radius: 6px; cursor: pointer;">
-                  Entregue ao Pai
+                  Entregue ao Responsável
                 </button>
               }
               @if (student.solicitacaoSaidaId) {
@@ -102,6 +122,83 @@
       </div>
     </div>
   }
+
+  <!-- Histórico de Alunos Entregues no Dia -->
+  <div style="background: #FFFFFF; border-radius: 12px; padding: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; border-bottom: 2px solid #f0f0f0; padding-bottom: 10px; margin-bottom: 12px;">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <h4 style="color: #2e7d32; margin: 0;">Histórico de Alunos Entregues</h4>
+        <span style="background: #edf7ed; color: #2e7d32; font-size: 12px; font-weight: bold; padding: 2px 8px; border-radius: 12px;">
+          {{ deliveredStudents().length }}
+        </span>
+      </div>
+
+      @if (selectedClassId()) {
+        <div style="display: flex; gap: 6px;">
+          <button
+            type="button"
+            (click)="filtroEntregues.set('TODAS')"
+            [style.background]="filtroEntregues() === 'TODAS' ? '#58247F' : '#f0f0f0'"
+            [style.color]="filtroEntregues() === 'TODAS' ? '#FFFFFF' : '#555'"
+            style="border: none; border-radius: 14px; padding: 4px 10px; font-size: 11px; font-weight: bold; cursor: pointer;">
+            Todas as Turmas
+          </button>
+          <button
+            type="button"
+            (click)="filtroEntregues.set('TURMA')"
+            [style.background]="filtroEntregues() === 'TURMA' ? '#58247F' : '#f0f0f0'"
+            [style.color]="filtroEntregues() === 'TURMA' ? '#FFFFFF' : '#555'"
+            style="border: none; border-radius: 14px; padding: 4px 10px; font-size: 11px; font-weight: bold; cursor: pointer;">
+            Turma Selecionada
+          </button>
+        </div>
+      }
+    </div>
+
+    @if (deliveredStudents().length === 0) {
+      <p style="text-align: center; color: #999; font-style: italic; font-size: 13px; margin: 12px 0;">
+        Nenhum aluno entregue registrado hoje.
+      </p>
+    } @else {
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        @for (student of deliveredStudents(); track student.id) {
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #f7fbf7; padding: 12px; border-radius: 8px; border: 1px solid #d9ecd9;">
+            <div style="flex: 1;">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <strong style="font-size: 15px; color: #333;">{{ student.name }}</strong>
+                <span style="font-size: 11px; font-weight: bold; padding: 2px 8px; border-radius: 10px; background: #e6f4ea; color: #2e7d32;">
+                  ✓ Entregue
+                </span>
+              </div>
+              <div style="font-size: 12px; color: #666; margin-top: 2px;">
+                {{ student.nomeTurma }} {{ student.sala ? '(' + student.sala + ')' : '' }} • Matrícula: {{ student.matricula }}
+              </div>
+              @if (student.nomeResponsavel) {
+                <div style="font-size: 12px; color: #58247F; font-weight: bold; margin-top: 3px;">
+                  👤 Retirado por: {{ student.nomeResponsavel }}
+                </div>
+              } @else if (student.observacaoSolicitacao) {
+                <div style="font-size: 12px; color: #58247F; font-weight: bold; margin-top: 3px;">
+                  👤 {{ student.observacaoSolicitacao }}
+                </div>
+              }
+              <div style="font-size: 11px; color: #888; margin-top: 3px;">
+                Entregue às {{ student.lastUpdatedAt | date:'HH:mm:ss' }} ({{ student.lastUpdatedAt | timeAgo }})
+              </div>
+            </div>
+
+            @if (student.solicitacaoSaidaId) {
+              <button
+                (click)="openHistorico(student)"
+                style="padding: 8px 12px; font-size: 12px; font-weight: bold; background: #f3edf7; color: #58247F; border: none; border-radius: 6px; cursor: pointer; white-space: nowrap;">
+                Detalhes
+              </button>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
 
   @if (historicoModalStudent(); as modalStudent) {
     <div style="position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 1000;">

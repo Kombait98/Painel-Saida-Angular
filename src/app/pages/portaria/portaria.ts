@@ -5,6 +5,8 @@ import { FormsModule } from '@angular/forms';
 import { TimeAgoPipe } from '../../pipes/time-ago.pipe';
 import { HistoricoItem, Student } from '../../models/types';
 
+export type ResponsavelSelecao = number | 'OUTRO' | null;
+
 @Component({
   selector: 'app-portaria',
   standalone: true,
@@ -17,9 +19,14 @@ export class Portaria {
 
   classes = this.studentService.classes;
   selectedClassId = signal<string | null>(null);
+  filtroEntregues = signal<'TODAS' | 'TURMA'>('TODAS');
 
-  // Guarda o ResponsavelPessoaId selecionado na Portaria por alunoId
-  selectedResponsavelPorAluno: Record<string, number | null> = {};
+  // Guarda o ResponsavelPessoaId selecionado (ou 'OUTRO') na Portaria por alunoId
+  selectedResponsavelPorAluno: Record<string, ResponsavelSelecao> = {};
+  // Comentário obrigatório quando 'OUTRO' é selecionado
+  outroComentarioPorAluno: Record<string, string> = {};
+  // Mensagem de validação inline por alunoId
+  erroPorAluno: Record<string, string> = {};
 
   historicoModalStudent = signal<Student | null>(null);
   historicoItems = signal<HistoricoItem[]>([]);
@@ -30,54 +37,138 @@ export class Portaria {
     return this.studentService.students().filter(s => s.classId === classId && s.status !== 'ENTREGUE');
   });
 
+  deliveredStudents = computed(() => {
+    const classId = this.selectedClassId();
+    const filtro = this.filtroEntregues();
+    return this.studentService
+      .students()
+      .filter(s => {
+        if (s.status !== 'ENTREGUE') return false;
+        if (filtro === 'TURMA' && classId) {
+          return s.classId === classId;
+        }
+        return true;
+      })
+      .sort((a, b) => b.lastUpdatedAt - a.lastUpdatedAt);
+  });
+
   selectClass(classId: string) {
     this.selectedClassId.set(classId);
   }
 
-  getResponsavelSelecionado(student: Student): number | null {
+  getResponsavelSelecionado(student: Student): ResponsavelSelecao {
     if (this.selectedResponsavelPorAluno[student.id] !== undefined) {
       return this.selectedResponsavelPorAluno[student.id];
+    }
+    if (student.solicitacaoSaidaId && !student.responsavelSolicitacaoId) {
+      return 'OUTRO';
     }
     if (student.responsavelSolicitacaoId) {
       return student.responsavelSolicitacaoId;
     }
-    const principal = student.responsaveis?.find(r => r.podeRetirar && r.responsavelPrincipal)
-                      ?? student.responsaveis?.find(r => r.podeRetirar);
-    return principal ? principal.responsavelPessoaId : null;
+    const principal =
+      student.responsaveis?.find(r => r.podeRetirar && r.responsavelPrincipal) ??
+      student.responsaveis?.find(r => r.podeRetirar);
+    return principal ? principal.responsavelPessoaId : 'OUTRO';
   }
 
-  setResponsavelSelecionado(studentId: string, responsavelPessoaId: number | null) {
-    this.selectedResponsavelPorAluno[studentId] = responsavelPessoaId;
+  setResponsavelSelecionado(studentId: string, selecao: ResponsavelSelecao) {
+    this.selectedResponsavelPorAluno[studentId] = selecao;
+    delete this.erroPorAluno[studentId];
+  }
+
+  isOutroSelecionado(student: Student): boolean {
+    return this.getResponsavelSelecionado(student) === 'OUTRO';
+  }
+
+  getOutroComentario(student: Student): string {
+    if (this.outroComentarioPorAluno[student.id] !== undefined) {
+      return this.outroComentarioPorAluno[student.id];
+    }
+    if (student.solicitacaoSaidaId && !student.responsavelSolicitacaoId && student.observacaoSolicitacao) {
+      return student.observacaoSolicitacao
+        .replace(/^Porteiro chamou o aluno — Outro responsável:\s*/i, '')
+        .replace(/^Entregue na portaria — Outro responsável:\s*/i, '')
+        .trim();
+    }
+    return '';
+  }
+
+  setOutroComentario(studentId: string, comentario: string) {
+    this.outroComentarioPorAluno[studentId] = comentario;
+    if (comentario.trim()) {
+      delete this.erroPorAluno[studentId];
+    }
   }
 
   callStudent(studentOrId: Student | string) {
-    const student = typeof studentOrId === 'string'
-      ? this.students().find(s => s.id === studentOrId)
-      : studentOrId;
+    const student =
+      typeof studentOrId === 'string'
+        ? this.students().find(s => s.id === studentOrId)
+        : studentOrId;
     if (!student) return;
 
-    const respId = this.getResponsavelSelecionado(student);
-    const respObj = student.responsaveis?.find(r => r.responsavelPessoaId === Number(respId));
+    const selecao = this.getResponsavelSelecionado(student);
+
+    if (selecao === 'OUTRO') {
+      const comentario = this.getOutroComentario(student).trim();
+      if (!comentario) {
+        this.erroPorAluno[student.id] = 'Informe quem está retirando o aluno (ex: Babá da criança).';
+        return;
+      }
+      delete this.erroPorAluno[student.id];
+      const obs = `Porteiro chamou o aluno — Outro responsável: ${comentario}`;
+      this.studentService.updateStudentStatus(student.id, 'CHAMADO', obs, null);
+      return;
+    }
+
+    delete this.erroPorAluno[student.id];
+    const respObj = student.responsaveis?.find(r => r.responsavelPessoaId === Number(selecao));
     const obs = respObj
       ? `Porteiro chamou o aluno para retirada por ${respObj.nomeResponsavel} (${respObj.tipoVinculoNome})`
       : 'Porteiro solicitou encaminhamento do aluno';
 
-    this.studentService.updateStudentStatus(student.id, 'CHAMADO', obs, respId ? Number(respId) : null);
+    this.studentService.updateStudentStatus(
+      student.id,
+      'CHAMADO',
+      obs,
+      selecao ? Number(selecao) : null
+    );
   }
 
   markAsDelivered(studentOrId: Student | string) {
-    const student = typeof studentOrId === 'string'
-      ? this.students().find(s => s.id === studentOrId)
-      : studentOrId;
+    const student =
+      typeof studentOrId === 'string'
+        ? this.students().find(s => s.id === studentOrId)
+        : studentOrId;
     if (!student) return;
 
-    const respId = this.getResponsavelSelecionado(student);
-    const respObj = student.responsaveis?.find(r => r.responsavelPessoaId === Number(respId));
+    const selecao = this.getResponsavelSelecionado(student);
+
+    if (selecao === 'OUTRO') {
+      const comentario = this.getOutroComentario(student).trim();
+      if (!comentario) {
+        this.erroPorAluno[student.id] = 'Informe quem está retirando o aluno (ex: Babá da criança).';
+        return;
+      }
+      delete this.erroPorAluno[student.id];
+      const obs = `Entregue na portaria — Outro responsável: ${comentario}`;
+      this.studentService.updateStudentStatus(student.id, 'ENTREGUE', obs, null);
+      return;
+    }
+
+    delete this.erroPorAluno[student.id];
+    const respObj = student.responsaveis?.find(r => r.responsavelPessoaId === Number(selecao));
     const obs = respObj
       ? `Entregue na portaria ao responsável: ${respObj.nomeResponsavel} (${respObj.tipoVinculoNome})`
       : 'Porteiro validou a entrega ao responsável';
 
-    this.studentService.updateStudentStatus(student.id, 'ENTREGUE', obs, respId ? Number(respId) : null);
+    this.studentService.updateStudentStatus(
+      student.id,
+      'ENTREGUE',
+      obs,
+      selecao ? Number(selecao) : null
+    );
   }
 
   async openHistorico(student: Student) {
@@ -93,6 +184,9 @@ export class Portaria {
   }
 
   async resetAll() {
+    this.selectedResponsavelPorAluno = {};
+    this.outroComentarioPorAluno = {};
+    this.erroPorAluno = {};
     await this.studentService.resetAllSolicitacoes();
   }
 }

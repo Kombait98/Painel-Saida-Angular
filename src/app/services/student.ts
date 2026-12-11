@@ -1,11 +1,12 @@
-import { Injectable, inject, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { Injectable, effect, inject, signal } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import {
   AlunoCadastroResumo,
   AlunoResponsavelDetalhe,
   ClassRoom,
   HistoricoItem,
+  HistoricoSaidaGeralItem,
   PessoaResponsavelItem,
   ProfessorItem,
   SalvarAlunoPayload,
@@ -45,6 +46,7 @@ interface ApiPainelAluno {
   lastUpdatedAt: number;
   responsavelSolicitacaoId?: number | null;
   nomeResponsavel?: string | null;
+  observacaoSolicitacao?: string | null;
   responsaveis?: AlunoResponsavelDetalhe[];
 }
 
@@ -62,9 +64,19 @@ export class StudentService {
   public loading = signal<boolean>(false);
 
   constructor() {
-    this.loadInitialData();
+    effect(() => {
+      const user = this.authService.currentUser();
+      if (user && this.authService.isAuthenticated()) {
+        this.loadInitialData();
+      } else {
+        this.classes.set([]);
+        this.students.set([]);
+      }
+    });
 
     this.channel.onmessage = (event) => {
+      if (!this.authService.isAuthenticated()) return;
+
       if (event.data?.type === 'REFRESH_FROM_API') {
         this.loadClasses();
         this.loadStudents();
@@ -74,11 +86,14 @@ export class StudentService {
     };
 
     setInterval(() => {
-      this.loadStudents();
+      if (this.authService.isAuthenticated()) {
+        this.loadStudents();
+      }
     }, 3000);
   }
 
   async loadInitialData() {
+    if (!this.authService.isAuthenticated()) return;
     this.loading.set(true);
     try {
       await Promise.all([this.loadClasses(), this.loadStudents()]);
@@ -88,6 +103,7 @@ export class StudentService {
   }
 
   async loadClasses() {
+    if (!this.authService.isAuthenticated()) return;
     try {
       const turmas = await firstValueFrom(
         this.http.get<ApiTurma[]>(`${this.apiUrl}/turmas`)
@@ -110,6 +126,7 @@ export class StudentService {
   }
 
   async loadStudents() {
+    if (!this.authService.isAuthenticated()) return;
     try {
       const data = await firstValueFrom(
         this.http.get<ApiPainelAluno[]>(`${this.apiUrl}/turmas/painel-alunos`)
@@ -131,6 +148,7 @@ export class StudentService {
           lastUpdatedAt: item.lastUpdatedAt,
           responsavelSolicitacaoId: item.responsavelSolicitacaoId,
           nomeResponsavel: item.nomeResponsavel,
+          observacaoSolicitacao: item.observacaoSolicitacao ?? null,
           responsaveis: item.responsaveis ?? []
         }))
       );
@@ -213,6 +231,25 @@ export class StudentService {
   async getHistorico(solicitacaoSaidaId: number): Promise<HistoricoItem[]> {
     return firstValueFrom(
       this.http.get<HistoricoItem[]>(`${this.apiUrl}/solicitacoessaida/${solicitacaoSaidaId}/historico`)
+    );
+  }
+
+  async getHistoricoGeral(filtros?: {
+    dataInicio?: string;
+    dataFim?: string;
+    turmaId?: number | null;
+    statusId?: number | null;
+    busca?: string;
+  }): Promise<HistoricoSaidaGeralItem[]> {
+    let params = new HttpParams();
+    if (filtros?.dataInicio) params = params.set('dataInicio', filtros.dataInicio);
+    if (filtros?.dataFim) params = params.set('dataFim', filtros.dataFim);
+    if (filtros?.turmaId) params = params.set('turmaId', filtros.turmaId.toString());
+    if (filtros?.statusId) params = params.set('statusId', filtros.statusId.toString());
+    if (filtros?.busca?.trim()) params = params.set('busca', filtros.busca.trim());
+
+    return firstValueFrom(
+      this.http.get<HistoricoSaidaGeralItem[]>(`${this.apiUrl}/solicitacoessaida/historico-geral`, { params })
     );
   }
 

@@ -48,6 +48,7 @@ export interface Student {
   lastUpdatedAt: number;
   responsavelSolicitacaoId?: number | null;
   nomeResponsavel?: string | null;
+  observacaoSolicitacao?: string | null;
   responsaveis: AlunoResponsavelDetalhe[];
 }
 
@@ -125,6 +126,7 @@ export interface AuthUser {
   tipoPessoaId: number;
   tipoPessoaNome: string;
   turmaId?: number | null;
+  token?: string;
 }
 
 export interface TipoPessoaItem {
@@ -169,4 +171,24 @@ export interface HistoricoItem {
   dataHora: string;
   alteradoPorUserId?: string;
   observacao?: string;
+}
+
+export interface HistoricoSaidaGeralItem {
+  solicitacaoSaidaId: number;
+  alunoId: number;
+  nomeAluno: string;
+  matricula: string;
+  turmaId: number;
+  nomeTurma: string;
+  sala?: string | null;
+  statusId: number;
+  statusNome: string;
+  dataHoraSolicitacao: string;
+  dataHoraConfirmacaoProfessor?: string | null;
+  dataHoraEntrega?: string | null;
+  responsavelPessoaId?: number | null;
+  nomeResponsavel?: string | null;
+  nomePorteiro?: string | null;
+  nomeProfessor?: string | null;
+  observacao?: string | null;
 }

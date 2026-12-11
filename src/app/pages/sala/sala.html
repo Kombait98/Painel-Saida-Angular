@@ -27,8 +27,8 @@
                 <strong style="font-size: 18px; color: #333; display: block;">{{ student.name }}</strong>
                 <div style="font-size: 12px; color: #666; margin-top: 2px;">
                   Matrícula: {{ student.matricula }}
-                  @if (student.nomeResponsavel) {
-                    • Resp: <strong>{{ student.nomeResponsavel }}</strong>
+                  @if (getResponsavelDisplay(student); as respDisplay) {
+                    • Resp: <strong>{{ respDisplay }}</strong>
                   }
                 </div>
                 <div style="font-size: 12px; color: #888; margin-top: 4px;">Atualizado {{ student.lastUpdatedAt | timeAgo }}</div>

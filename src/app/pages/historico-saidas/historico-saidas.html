@@ -1,0 +1,243 @@
+<div>
+  <div style="margin-bottom: 14px;">
+    <h3 style="color: #58247F; margin: 0 0 4px 0;">Histórico de Saídas</h3>
+    <p style="color: #666; font-size: 13px; margin: 0;">Consulte entregas e solicitações de saída de dias anteriores</p>
+  </div>
+
+  <!-- Atalhos de Período -->
+  <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;">
+    <button
+      type="button"
+      (click)="selecionarPeriodo('ONTEM')"
+      [style.background]="periodoAtivo() === 'ONTEM' ? '#58247F' : '#e8e0f0'"
+      [style.color]="periodoAtivo() === 'ONTEM' ? '#FFFFFF' : '#58247F'"
+      style="border: none; border-radius: 16px; padding: 7px 12px; font-size: 12px; font-weight: bold; cursor: pointer;">
+      Ontem
+    </button>
+    <button
+      type="button"
+      (click)="selecionarPeriodo('ULTIMOS_7')"
+      [style.background]="periodoAtivo() === 'ULTIMOS_7' ? '#58247F' : '#e8e0f0'"
+      [style.color]="periodoAtivo() === 'ULTIMOS_7' ? '#FFFFFF' : '#58247F'"
+      style="border: none; border-radius: 16px; padding: 7px 12px; font-size: 12px; font-weight: bold; cursor: pointer;">
+      Últimos 7 dias
+    </button>
+    <button
+      type="button"
+      (click)="selecionarPeriodo('ULTIMOS_30')"
+      [style.background]="periodoAtivo() === 'ULTIMOS_30' ? '#58247F' : '#e8e0f0'"
+      [style.color]="periodoAtivo() === 'ULTIMOS_30' ? '#FFFFFF' : '#58247F'"
+      style="border: none; border-radius: 16px; padding: 7px 12px; font-size: 12px; font-weight: bold; cursor: pointer;">
+      Últimos 30 dias
+    </button>
+    <button
+      type="button"
+      (click)="selecionarPeriodo('HOJE')"
+      [style.background]="periodoAtivo() === 'HOJE' ? '#58247F' : '#e8e0f0'"
+      [style.color]="periodoAtivo() === 'HOJE' ? '#FFFFFF' : '#58247F'"
+      style="border: none; border-radius: 16px; padding: 7px 12px; font-size: 12px; font-weight: bold; cursor: pointer;">
+      Hoje
+    </button>
+    <button
+      type="button"
+      (click)="selecionarPeriodo('TODOS')"
+      [style.background]="periodoAtivo() === 'TODOS' ? '#58247F' : '#e8e0f0'"
+      [style.color]="periodoAtivo() === 'TODOS' ? '#FFFFFF' : '#58247F'"
+      style="border: none; border-radius: 16px; padding: 7px 12px; font-size: 12px; font-weight: bold; cursor: pointer;">
+      Todos
+    </button>
+  </div>
+
+  <!-- Filtros Avançados -->
+  <form (ngSubmit)="buscar()" style="background: #FFFFFF; border-radius: 12px; padding: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 16px; display: flex; flex-direction: column; gap: 10px;">
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+      <div>
+        <label style="display: block; font-size: 11px; font-weight: bold; color: #58247F; margin-bottom: 4px;">Data Início</label>
+        <input
+          type="date"
+          name="dataInicio"
+          [(ngModel)]="dataInicio"
+          (ngModelChange)="onDataChange()"
+          style="width: 100%; padding: 8px; font-size: 13px; border: 1px solid #d5c5e5; border-radius: 6px; box-sizing: border-box;"
+        />
+      </div>
+      <div>
+        <label style="display: block; font-size: 11px; font-weight: bold; color: #58247F; margin-bottom: 4px;">Data Fim</label>
+        <input
+          type="date"
+          name="dataFim"
+          [(ngModel)]="dataFim"
+          (ngModelChange)="onDataChange()"
+          style="width: 100%; padding: 8px; font-size: 13px; border: 1px solid #d5c5e5; border-radius: 6px; box-sizing: border-box;"
+        />
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+      <div>
+        <label style="display: block; font-size: 11px; font-weight: bold; color: #58247F; margin-bottom: 4px;">Turma</label>
+        <select
+          name="turmaId"
+          [(ngModel)]="turmaId"
+          style="width: 100%; padding: 8px; font-size: 13px; border: 1px solid #d5c5e5; border-radius: 6px; background: #fff; box-sizing: border-box;">
+          <option value="">Todas as turmas</option>
+          @for (turma of classes(); track turma.id) {
+            <option [value]="turma.id">{{ turma.name }} {{ turma.sala ? '(' + turma.sala + ')' : '' }}</option>
+          }
+        </select>
+      </div>
+      <div>
+        <label style="display: block; font-size: 11px; font-weight: bold; color: #58247F; margin-bottom: 4px;">Status</label>
+        <select
+          name="statusId"
+          [(ngModel)]="statusId"
+          style="width: 100%; padding: 8px; font-size: 13px; border: 1px solid #d5c5e5; border-radius: 6px; background: #fff; box-sizing: border-box;">
+          <option value="">Todos</option>
+          <option value="4">Entregue</option>
+          <option value="3">A Caminho</option>
+          <option value="2">Arrumando</option>
+          <option value="1">Chamado</option>
+          <option value="5">Cancelada</option>
+          <option value="6">Recusada</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 8px;">
+      <input
+        type="text"
+        name="busca"
+        [(ngModel)]="busca"
+        placeholder="Buscar por aluno, matrícula, responsável ou comentário..."
+        style="flex: 1; padding: 9px 10px; font-size: 13px; border: 1px solid #d5c5e5; border-radius: 6px; box-sizing: border-box;"
+      />
+      <button
+        type="submit"
+        [disabled]="loading()"
+        style="padding: 9px 16px; font-size: 13px; font-weight: bold; background: #58247F; color: #FFFFFF; border: none; border-radius: 6px; cursor: pointer;">
+        {{ loading() ? 'Buscando...' : 'Filtrar' }}
+      </button>
+    </div>
+  </form>
+
+  @if (errorMessage()) {
+    <div style="background: #fde8e8; border-left: 4px solid #E32427; color: #E32427; padding: 12px; border-radius: 6px; font-size: 13px; font-weight: bold; margin-bottom: 14px;">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  <!-- Resumo -->
+  <div style="display: flex; gap: 10px; margin-bottom: 14px;">
+    <div style="flex: 1; background: #f3edf7; padding: 10px 14px; border-radius: 10px; text-align: center;">
+      <div style="font-size: 11px; color: #58247F; font-weight: bold; text-transform: uppercase;">Registros</div>
+      <div style="font-size: 20px; font-weight: bold; color: #58247F;">{{ registros().length }}</div>
+    </div>
+    <div style="flex: 1; background: #edf7ed; padding: 10px 14px; border-radius: 10px; text-align: center;">
+      <div style="font-size: 11px; color: #2e7d32; font-weight: bold; text-transform: uppercase;">Entregues</div>
+      <div style="font-size: 20px; font-weight: bold; color: #2e7d32;">{{ totalEntregues() }}</div>
+    </div>
+  </div>
+
+  <!-- Lista de Resultados -->
+  <div style="background: #FFFFFF; border-radius: 12px; padding: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+    @if (loading()) {
+      <p style="text-align: center; color: #666; font-size: 14px; margin: 16px 0;">Carregando histórico...</p>
+    } @else if (registros().length === 0) {
+      <p style="text-align: center; color: #999; font-style: italic; font-size: 13px; margin: 16px 0;">
+        Nenhum registro de saída encontrado para o período/filtros selecionados.
+      </p>
+    } @else {
+      <div style="display: flex; flex-direction: column; gap: 12px;">
+        @for (item of registros(); track item.solicitacaoSaidaId) {
+          <div style="background: #fdfdfd; padding: 12px; border-radius: 8px; border: 1px solid #ece6f2; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
+            <div style="flex: 1;">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <strong style="font-size: 16px; color: #333;">{{ item.nomeAluno }}</strong>
+                <span
+                  style="font-size: 11px; font-weight: bold; padding: 2px 8px; border-radius: 10px;"
+                  [style.background]="item.statusId === 4 ? '#e6f4ea' : '#f3edf7'"
+                  [style.color]="item.statusId === 4 ? '#2e7d32' : '#58247F'">
+                  {{ getStatusLabel(item.statusId, item.statusNome) }}
+                </span>
+              </div>
+
+              <div style="font-size: 12px; color: #666; margin-top: 3px;">
+                {{ item.nomeTurma }} {{ item.sala ? '(' + item.sala + ')' : '' }} • Matrícula: {{ item.matricula }}
+              </div>
+
+              <div style="font-size: 12px; color: #58247F; font-weight: bold; margin-top: 4px;">
+                👤 Retirado por: {{ getResponsavelTexto(item) }}
+              </div>
+
+              <div style="font-size: 11px; color: #777; margin-top: 4px;">
+                Chamado em: <strong>{{ item.dataHoraSolicitacao | date:'dd/MM/yyyy HH:mm' }}</strong>
+                @if (item.dataHoraEntrega) {
+                  • Entregue em: <strong>{{ item.dataHoraEntrega | date:'dd/MM/yyyy HH:mm' }}</strong>
+                }
+              </div>
+
+              @if (item.nomePorteiro || item.nomeProfessor) {
+                <div style="font-size: 11px; color: #888; margin-top: 3px;">
+                  @if (item.nomePorteiro) {
+                    Porteiro: {{ item.nomePorteiro }}
+                  }
+                  @if (item.nomePorteiro && item.nomeProfessor) {
+                    •
+                  }
+                  @if (item.nomeProfessor) {
+                    Professor: {{ item.nomeProfessor }}
+                  }
+                </div>
+              }
+            </div>
+
+            <button
+              type="button"
+              (click)="abrirDetalhes(item)"
+              style="padding: 8px 12px; font-size: 12px; font-weight: bold; background: #f3edf7; color: #58247F; border: none; border-radius: 6px; cursor: pointer; white-space: nowrap;">
+              Detalhes
+            </button>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- Modal de Linha do Tempo -->
+  @if (modalItem(); as item) {
+    <div style="position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 1000;">
+      <div style="background: #FFFFFF; border-radius: 12px; padding: 20px; width: 100%; max-width: 460px; box-shadow: 0 8px 24px rgba(0,0,0,0.2);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <div>
+            <h4 style="margin: 0; color: #58247F;">Detalhes da Saída — {{ item.nomeAluno }}</h4>
+            <div style="font-size: 12px; color: #666; margin-top: 2px;">{{ item.nomeTurma }} • {{ item.dataHoraSolicitacao | date:'dd/MM/yyyy' }}</div>
+          </div>
+          <button (click)="fecharDetalhes()" style="background: none; border: none; font-size: 18px; cursor: pointer; color: #666;">✕</button>
+        </div>
+
+        @if (modalLoading()) {
+          <p style="text-align: center; color: #666; font-size: 13px;">Carregando linha do tempo...</p>
+        } @else if (modalDetalhes().length === 0) {
+          <p style="text-align: center; color: #999; font-style: italic; font-size: 13px;">Sem eventos registrados.</p>
+        } @else {
+          <div style="display: flex; flex-direction: column; gap: 10px; max-height: 320px; overflow-y: auto;">
+            @for (evento of modalDetalhes(); track evento.id) {
+              <div style="padding: 10px; background: #f9f6fc; border-left: 4px solid #58247F; border-radius: 6px; font-size: 13px;">
+                <strong>{{ evento.status?.nome }}</strong>
+                @if (evento.observacao) {
+                  <div style="color: #555; margin-top: 2px;">{{ evento.observacao }}</div>
+                }
+                <div style="color: #888; font-size: 11px; margin-top: 4px;">
+                  {{ evento.dataHora | date:'dd/MM/yyyy HH:mm:ss' }}
+                  @if (evento.alteradoPorUserId) {
+                    • Usuário: {{ evento.alteradoPorUserId }}
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

@@ -2,11 +2,8 @@
   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
     <div>
       <h2 style="color: #58247F; margin: 0 0 4px 0; font-size: 20px;">Redefinir Senha</h2>
-      <p style="color: #666; font-size: 13px; margin: 0;">Informe seu usuário para atualizar a senha de acesso</p>
+      <p style="color: #666; font-size: 13px; margin: 0;">Informe o usuário para atualizar a senha de acesso</p>
     </div>
-    <a routerLink="/login" style="color: #DF184F; font-size: 13px; font-weight: bold; text-decoration: none;">
-      ← Voltar ao Login
-    </a>
   </div>
 
   @if (errorMessage()) {
@@ -18,9 +15,6 @@
   @if (successMessage()) {
     <div style="background: #edf7ed; border-left: 4px solid #2e7d32; color: #1b5e20; padding: 12px; border-radius: 6px; font-size: 14px; font-weight: bold; margin-bottom: 16px;">
       {{ successMessage() }}
-      <div style="margin-top: 8px;">
-        <a routerLink="/login" style="color: #58247F; font-weight: bold; text-decoration: underline;">Ir para a tela de Login</a>
-      </div>
     </div>
   }
 

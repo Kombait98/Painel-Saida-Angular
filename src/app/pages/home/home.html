@@ -5,24 +5,34 @@
     <p style="color: #333; margin-bottom: 24px;">
       Bem-vindo(a), <strong style="color: #58247F;">{{ user.nomeCompleto }}</strong> ({{ user.tipoPessoaNome }})
     </p>
-  } @else {
-    <p style="color: #666; margin-bottom: 24px;">Faça login ou selecione seu painel para continuar</p>
-  }
 
-  <div style="display: flex; flex-direction: column; gap: 15px;">
-    @if (!currentUser()) {
-      <button routerLink="/login" style="padding: 18px; font-size: 18px; font-weight: bold; cursor: pointer; background-color: #58247F; color: #FFFFFF; border: none; border-radius: 8px; box-shadow: 0 2px 4px rgba(88, 36, 127, 0.3);">
-        Fazer Login
-      </button>
-    }
-    <button routerLink="/portaria" style="padding: 18px; font-size: 18px; font-weight: bold; cursor: pointer; background-color: #DF184F; color: #FFFFFF; border: none; border-radius: 8px; box-shadow: 0 2px 4px rgba(223, 24, 79, 0.3);">
-      Painel da Portaria (Porteiro)
-    </button>
-    <button routerLink="/sala" style="padding: 18px; font-size: 18px; font-weight: bold; cursor: pointer; background-color: #F46E22; color: #FFFFFF; border: none; border-radius: 8px; box-shadow: 0 2px 4px rgba(244, 110, 34, 0.3);">
-      Painel da Sala de Aula (Professor)
-    </button>
-    <button routerLink="/gestao" style="padding: 18px; font-size: 18px; font-weight: bold; cursor: pointer; background-color: #58247F; color: #FFFFFF; border: none; border-radius: 8px; box-shadow: 0 2px 4px rgba(88, 36, 127, 0.3);">
-      Cadastrar / Editar Alunos e Turmas
-    </button>
-  </div>
+    <div style="display: flex; flex-direction: column; gap: 15px;">
+      @if (userRole() === 'Porteiro' || userRole() === 'Administrador') {
+        <button routerLink="/portaria" style="padding: 18px; font-size: 18px; font-weight: bold; cursor: pointer; background-color: #DF184F; color: #FFFFFF; border: none; border-radius: 8px; box-shadow: 0 2px 4px rgba(223, 24, 79, 0.3);">
+          Painel da Portaria
+        </button>
+      }
+
+      @if (userRole() === 'Professor' || userRole() === 'Administrador') {
+        <button routerLink="/sala" style="padding: 18px; font-size: 18px; font-weight: bold; cursor: pointer; background-color: #F46E22; color: #FFFFFF; border: none; border-radius: 8px; box-shadow: 0 2px 4px rgba(244, 110, 34, 0.3);">
+          Painel da Sala de Aula
+        </button>
+        <button routerLink="/gestao" style="padding: 18px; font-size: 18px; font-weight: bold; cursor: pointer; background-color: #58247F; color: #FFFFFF; border: none; border-radius: 8px; box-shadow: 0 2px 4px rgba(88, 36, 127, 0.3);">
+          Alunos & Turmas
+        </button>
+      }
+
+      @if (userRole() === 'Administrador') {
+        <button routerLink="/historico-saidas" style="padding: 18px; font-size: 18px; font-weight: bold; cursor: pointer; background-color: #2e7d32; color: #FFFFFF; border: none; border-radius: 8px; box-shadow: 0 2px 4px rgba(46, 125, 50, 0.3);">
+          Histórico de Saídas (Dias Anteriores)
+        </button>
+        <button routerLink="/cadastro-usuario" style="padding: 18px; font-size: 18px; font-weight: bold; cursor: pointer; background-color: #3b1757; color: #FFFFFF; border: none; border-radius: 8px; box-shadow: 0 2px 4px rgba(59, 23, 87, 0.3);">
+          Novo Usuário
+        </button>
+        <button routerLink="/reset-senha" style="padding: 18px; font-size: 18px; font-weight: bold; cursor: pointer; background-color: #6c757d; color: #FFFFFF; border: none; border-radius: 8px; box-shadow: 0 2px 4px rgba(108, 117, 125, 0.3);">
+          Reset Senha
+        </button>
+      }
+    </div>
+  }
 </div>
